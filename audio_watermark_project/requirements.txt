@@ -1,0 +1,6 @@
+# Stage 1 runtime dependencies (Python 3.11, pinned versions)
+# Full transitive dependency snapshot: requirements-lock.txt
+numpy==2.2.6
+soundfile==0.13.1
+sounddevice==0.5.2
+streamlit==1.45.1

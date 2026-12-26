@@ -1,0 +1,30 @@
+# Python 虚拟环境与缓存
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+pytest-of-*/
+.coverage
+htmlcov/
+
+# 本地安装的 FFmpeg 等第三方二进制（体积大，需用脚本重新安装）
+.tools/
+
+# Streamlit 用户配置和密钥
+.streamlit/secrets.toml
+
+# IDE / 操作系统
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# 测试生成的音频、视频和结果（保留目录占位文件）
+data/originals/*
+!data/originals/.gitkeep
+data/watermarked/*
+!data/watermarked/.gitkeep
+data/videos/*
+!data/videos/.gitkeep
+results/*
+!results/.gitkeep

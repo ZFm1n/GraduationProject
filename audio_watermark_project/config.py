@@ -1,6 +1,6 @@
 """项目集中配置。
 
-本阶段只保存路径、默认音频格式和 FFmpeg 超时等基础参数。
+保存路径、默认音频格式、FFmpeg 超时和 WavMark 模型缓存位置等基础参数。
 所有路径都由本文件所在目录推导，因此不必把项目写死到某台电脑的绝对路径。
 """
 
@@ -21,6 +21,7 @@ DATA_DIR = PROJECT_ROOT / "data"
 ORIGINALS_DIR = DATA_DIR / "originals"
 WATERMARKED_DIR = DATA_DIR / "watermarked"
 VIDEOS_DIR = DATA_DIR / "videos"
+ATTACKED_DIR = DATA_DIR / "attacked"
 RESULTS_DIR = PROJECT_ROOT / "results"
 
 # 第三方本地工具目录；FFmpeg 由 scripts/install_ffmpeg.ps1 安装并校验
@@ -28,6 +29,13 @@ TOOLS_DIR = PROJECT_ROOT / ".tools"
 FFMPEG_DIR = TOOLS_DIR / "ffmpeg"
 FFMPEG_BINARY = FFMPEG_DIR / "bin" / "ffmpeg.exe"
 FFPROBE_BINARY = FFMPEG_DIR / "bin" / "ffprobe.exe"
+
+# WavMark 官方模型权重属于第三方大文件，只缓存在本机 .tools 中，不提交到 Git。
+# 该目录结构与 huggingface_hub(hf_hub_download) 的 hub 缓存一致。
+WAVMARK_HUB_CACHE_DIR = TOOLS_DIR / "huggingface" / "hub"
+
+# 阶段 2 真实实验结果目录（音频与日志不自动提交）
+STAGE2_RESULTS_DIR = RESULTS_DIR / "stage2_wavmark"
 
 # 可通过环境变量覆盖自动查找到的可执行文件路径
 FFMPEG_ENV_VAR = "FFMPEG_BINARY"
@@ -49,7 +57,7 @@ def ensure_project_directories() -> None:
         ORIGINALS_DIR,
         WATERMARKED_DIR,
         VIDEOS_DIR,
+        ATTACKED_DIR,
         RESULTS_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)
-

@@ -4,3 +4,14 @@ numpy==2.2.6
 soundfile==0.13.1
 sounddevice==0.5.2
 streamlit==1.45.1
+
+# Stage 2 WavMark Baseline (third-party, MIT)
+# Official install: pip install wavmark==0.0.3. The ML stack is pinned so
+# the verified baseline can be reproduced on Python 3.11 / Windows x64.
+wavmark==0.0.3
+torch==2.11.0
+torchaudio==2.11.1
+librosa==0.11.0
+resampy==0.4.3
+huggingface-hub==2.8.0
+tqdm==4.70.2

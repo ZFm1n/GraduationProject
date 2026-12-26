@@ -1,7 +1,8 @@
-"""阶段 1 最小 Streamlit 页面：检查环境、读取并试听 WAV。
+"""阶段 1 基础验证页面：检查环境、读取并试听 WAV。
 
-这里故意不提供“嵌入水印”“检测版权”等入口。后续阶段完成相应算法后，
-再逐步增加正式业务页面，避免界面让人误以为算法已经实现。
+阶段 2 的 WavMark 第三方 Baseline 已通过 Python 模块和实验脚本验证，
+但本最小页面尚未接入水印操作。这里保留阶段 1 的只读诊断/试听功能，
+避免界面让人误以为水印或自主算法已经集成到页面。
 """
 
 from __future__ import annotations
@@ -72,10 +73,10 @@ def _describe_audio(audio_bytes: bytes) -> None:
 def main() -> None:
     ensure_project_directories()
     st.title("音频水印原型")
-    st.caption("阶段 1 · Windows 开发环境与 WAV 基础能力验证")
+    st.caption("阶段 1 基础验证页 · WavMark Baseline 已提供脚本，尚未接入本页面")
     st.info(
-        "当前仅验证 WAV 读取、播放和 FFmpeg 调用；"
-        "尚未实现水印嵌入、盲提取、跨帧同步或攻击算法。"
+        "本页面仅验证 WAV 读取、播放和 FFmpeg 调用；WavMark 0.0.3 第三方 Baseline 已通过 Python API "
+        "与实验脚本运行，但尚未接入本页面；自主跨帧同步、纠错等算法尚未实现。"
     )
     _show_environment()
 

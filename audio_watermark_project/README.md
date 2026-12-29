@@ -186,3 +186,5 @@ extracted = baseline.extract_file("watermarked.wav")
 - 真实干扰实验（8.02 s 官方样例，CPU）：正常、MP3 128 kbps、速度 0.95x/1.05x 四种含水印条件均恢复 `MUSIC001`，16 bit 全对、BER 0%；原始未加水印样例未检测到，无本轮误报。仅一条样例，不声称统计鲁棒性。
 - 当前没有实现：自主跨帧嵌入/同步/纠错算法、AAC/裁剪/混音/噪声等其余攻击评价、PESQ 或主观听感、完整 Streamlit 业务页面、SQLite 版权数据库、视频处理。WavMark 集成≠自主算法完成。
 - 这些结果来自实际模型调用和实际 FFmpeg 处理；具体原始输出、日志与限制见 [docs/wavmark_baseline_report.md](docs/wavmark_baseline_report.md)。
+
+SQLite 登记、列表、查询与 MP4 独立检测的命令和实测结果见 [阶段 4 登记与检测报告](docs/stage4_registry_report.md)。

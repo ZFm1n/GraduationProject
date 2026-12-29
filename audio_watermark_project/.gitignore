@@ -28,3 +28,4 @@ data/videos/*
 !data/videos/.gitkeep
 results/*
 !results/.gitkeep
+data/registry/

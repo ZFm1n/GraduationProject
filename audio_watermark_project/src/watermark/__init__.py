@@ -1,11 +1,4 @@
-"""水印模块。
-
-当前仅包含两条明确区分的内容：
-- ``copyright_id``：本项目的测试编号到 16 bit 负载的适配；
-- ``wavmark_baseline``：第三方 WavMark 0.0.3 的 Baseline 集成层。
-
-自主跨帧水印、同步与纠错尚未实现，属于后续阶段。
-"""
+"""版权编号、WavMark 基线与自主跨帧水印模块。"""
 
 from .copyright_id import (
     PAYLOAD_BITS,

@@ -1,5 +1,7 @@
 # 面向短视频平台的跨帧音频数字水印原型
 
+在项目目录执行 `.\.venv\Scripts\python.exe -m streamlit run app.py`，可使用“登记与导出”和“独立检测”。[查看中文界面及新会话验收结果](docs/streamlit_report.md)。
+
 本项目是本科毕业设计前置综合实训原型。阶段 3 已实现自主跨帧嵌入、盲提取与裁剪实验，见 [阶段 3 实测表与复现方法](docs/cross_frame_report.md)。变速适配与同文件复测见[新版解码器实验报告](docs/adaptive_clock_report.md)。以下为阶段 1–2 的历史记录：
 
 - **阶段 1**：Windows 开发环境、WAV 基础读写/播放、FFmpeg/FFprobe 调用；

@@ -1,102 +1,96 @@
-"""阶段 1 基础验证页面：检查环境、读取并试听 WAV。
-
-阶段 2 的 WavMark 第三方 Baseline 已通过 Python 模块和实验脚本验证，
-但本最小页面尚未接入水印操作。这里保留阶段 1 的只读诊断/试听功能，
-避免界面让人误以为水印或自主算法已经集成到页面。
-"""
-
-from __future__ import annotations
-
-import sys
-import tempfile
+"""版权登记、音频水印导出与独立文件检测。"""
+import os
+import sqlite3
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from time import perf_counter
 
-import numpy as np
 import streamlit as st
 
-PROJECT_ROOT = Path(__file__).resolve().parent
-if str(PROJECT_ROOT) not in sys.path:
-    sys.path.insert(0, str(PROJECT_ROOT))
+from config import DATA_DIR
+from src.audio import AudioError
+from src.database.registry import Registry
+from src.database.detection import inspect_media
+from src.video import FFmpegError
+from src.video.registered_export import register_export
 
-from config import ensure_project_directories  # noqa: E402
-from src.audio import AudioError, get_wav_info, read_wav  # noqa: E402
-from src.video import FFmpegError, get_tool_path, get_tool_version  # noqa: E402
-
-st.set_page_config(page_title="音频水印原型 · 阶段 1", page_icon="🎧", layout="centered")
-
-
-def _show_environment() -> None:
-    """在侧边栏显示真实的 Python 与 FFmpeg 检查结果。"""
-
-    with st.sidebar:
-        st.header("运行环境")
-        st.write(f"Python：{sys.version.split()[0]}")
-        st.write(f"NumPy：{np.__version__}")
-        try:
-            st.write(f"FFmpeg：{get_tool_version('ffmpeg')}")
-            st.write(f"FFprobe：{get_tool_version('ffprobe')}")
-            st.caption(f"工具目录：{get_tool_path('ffmpeg').parent}")
-            st.success("FFmpeg 已就绪")
-        except (FFmpegError, OSError) as exc:
-            st.error(f"FFmpeg 尚未就绪：{exc}")
+st.set_page_config(page_title="音频版权水印", page_icon="🎧")
+ERRORS = (OSError, ValueError, sqlite3.Error, FFmpegError, AudioError)
 
 
-def _describe_audio(audio_bytes: bytes) -> None:
-    """把上传内容写到临时 WAV，再交给项目自己的读取模块校验。"""
-
-    with tempfile.TemporaryDirectory(prefix="audio_watermark_stage1_") as temp_dir:
-        wav_path = Path(temp_dir) / "upload.wav"
-        wav_path.write_bytes(audio_bytes)
-        try:
-            info = get_wav_info(wav_path)
-            samples, sample_rate = read_wav(wav_path)
-        except (AudioError, OSError, ValueError) as exc:
-            st.error(f"读取失败：{exc}")
-            return
-
-    peak = float(np.max(np.abs(samples))) if samples.size else 0.0
-    rms = float(np.sqrt(np.mean(np.square(samples, dtype=np.float64)))) if samples.size else 0.0
-    rms_dbfs = 20.0 * np.log10(rms) if rms > 0 else float("-inf")
-    st.success("WAV 读取成功，可以在下方试听。")
-    first, second, third = st.columns(3)
-    first.metric("采样率", f"{sample_rate:,} Hz")
-    second.metric("声道数", str(info.channels))
-    third.metric("时长", f"{info.duration_seconds:.3f} s")
-    st.write(
-        f"编码：`{info.subtype}`　帧数：{info.frames:,}　"
-        f"峰值：{peak:.4f}　RMS：{rms_dbfs:.2f} dBFS"
-    )
-    # st.audio 把 WAV 字节交给浏览器播放，不依赖本机声卡能否被 Python 直接打开。
-    st.audio(audio_bytes, format="audio/wav")
+def reset_output(key):
+    st.session_state.pop(key, None)
 
 
-def main() -> None:
-    ensure_project_directories()
-    st.title("音频水印原型")
-    st.caption("阶段 1 基础验证页 · WavMark Baseline 已提供脚本，尚未接入本页面")
-    st.info(
-        "本页面仅验证 WAV 读取、播放和 FFmpeg 调用；WavMark 0.0.3 第三方 Baseline 已通过 Python API "
-        "与实验脚本运行，但尚未接入本页面；自主跨帧同步、纠错等算法尚未实现。"
-    )
-    _show_environment()
-
-    st.subheader("上传并试听 WAV")
-    st.write("请选择 PCM/FLOAT 编码的 .wav 或 .wave 文件，上传后先由后端读取校验，再在浏览器中播放。")
-    uploaded = st.file_uploader("选择 WAV 文件", type=["wav", "wave"])
-    if uploaded is not None:
-        _describe_audio(uploaded.getvalue())
-
-    st.divider()
-    st.subheader("本阶段已提供的基础能力")
-    st.markdown(
-        """
-- **WAV 读取**：返回 float32 采样数组与采样率，并区分单/多声道形状。
-- **WAV 写入**：支持 PCM_16、PCM_24、PCM_32、FLOAT、DOUBLE，先写临时文件再替换目标文件。
-- **音频播放**：`sounddevice` 调用 Windows 输出设备；页面内也可用浏览器试听。
-- **FFmpeg 调用**：自动定位项目私有程序，支持版本查询、媒体探测和音轨提取为 WAV。
-        """
-    )
+def save_upload(upload, work):
+    path = work / ("input" + Path(upload.name).suffix.lower())
+    path.write_bytes(upload.getbuffer())
+    return path
 
 
-if __name__ == "__main__":
-    main()
+def export_page(db):
+    st.header("登记与导出")
+    changed = dict(on_change=reset_output, args=("product",))
+    upload = st.file_uploader("源音频或视频", type=["wav", "mp4"], key="source",
+                              help="MP4 沿用原画面；WAV 导出时配纯色画面。", **changed)
+    identifier = st.text_input("版权编号", placeholder="MUSIC001", **changed)
+    title = st.text_input("作品名", **changed)
+    holder = st.text_input("登记持有人", **changed)
+    notes = st.text_area("备注（可选）", **changed)
+    if st.button("登记并导出", type="primary", disabled=upload is None):
+        reset_output("product")
+        with TemporaryDirectory() as tmp, st.spinner("正在嵌入水印并导出视频"):
+            work = Path(tmp)
+            st.session_state.product = register_export(save_upload(upload, work), upload.name,
+                                                        work, db, identifier, title, holder, notes)
+    if "product" in st.session_state:
+        record, audio, video = st.session_state.product
+        code = record["copyright_id"]
+        st.success(f"{code} 已登记并导出")
+        st.audio(audio, format="audio/wav")
+        st.download_button("下载含水印 WAV", audio, f"{code}.wav", "audio/wav")
+        st.download_button("下载含水印 MP4", video, f"{code}.mp4", "video/mp4")
+
+
+def detect_page(db):
+    st.header("独立检测")
+    upload = st.file_uploader("上传待检测文件", type=["mp4", "wav"], key="probe",
+                              on_change=reset_output, args=("finding",))
+    if st.button("开始检测", type="primary", disabled=upload is None):
+        reset_output("finding")
+        start = perf_counter()
+        with TemporaryDirectory() as tmp, st.spinner("正在提取音轨、检测水印并查询登记"):
+            result = inspect_media(save_upload(upload, Path(tmp)), db)
+            st.session_state.finding = (upload.file_id, result, perf_counter() - start)
+    if upload is None or "finding" not in st.session_state:
+        return
+    file_id, result, elapsed = st.session_state.finding
+    if file_id != upload.file_id:
+        return
+    if result["status"] == "registered":
+        st.success("检测到水印 · 已登记")
+        record = result["record"]
+        for label, field in [("版权编号", "copyright_id"), ("作品名", "title"),
+                             ("登记持有人", "holder"), ("源文件", "source_name"),
+                             ("算法版本", "algorithm"), ("登记时间（UTC）", "registered_utc"),
+                             ("备注", "notes")]:
+            st.text(f"{label}：{record[field]}")
+    elif result["status"] == "unregistered":
+        st.warning(f"检测到水印 · 编号 {result['copyright_id']} 未登记")
+    else:
+        st.info("未检出水印")
+    st.caption(f"检测与查询耗时 {elapsed:.2f} 秒")
+
+
+st.title("音频版权水印")
+page = st.sidebar.radio("操作入口", ["登记与导出", "独立检测"])
+try:
+    registry = Registry(Path(os.environ.get("WATERMARK_REGISTRY_DB", DATA_DIR / "registry/works.sqlite3")))
+    if page == "登记与导出":
+        reset_output("finding")
+        export_page(registry)
+    else:
+        reset_output("product")
+        detect_page(registry)
+except ERRORS as exc:
+    st.error(f"操作失败：{exc}")

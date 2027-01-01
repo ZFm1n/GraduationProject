@@ -1,9 +1,9 @@
 # 阶段 4 · Streamlit 登记导出与独立检测验收
 
-从项目目录执行以下命令打开中文界面。
+从项目目录执行以下命令，再在浏览器访问 http://127.0.0.1:8501。首次启动时，项目的 headless 配置会跳过邮箱登记，避免写入用户目录里的 Streamlit 凭据文件。
 
 ~~~powershell
-.\.venv\Scripts\python.exe -m streamlit run app.py
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.headless true --server.address 127.0.0.1
 ~~~
 
 “登记与导出”接收含音轨的 MP4 或 WAV，按 16 kHz 单声道规格嵌入编号，再输出 WAV 和 AAC-LC 音轨的 MP4。MP4 输入沿用原画面，WAV 输入使用纯色画面。成品生成成功后写入 SQLite。“独立检测”从当次上传的文件抽轨，盲提取后查库。业务库默认在 data/registry/works.sqlite3。
@@ -24,3 +24,51 @@
 [阳性页面截图](../results/streamlit/1798592989563/registered.png) · [替换后、检测前的页面文本](../results/streamlit/1798592989563/replaced.txt) · [阴性页面截图](../results/streamlit/1798592989563/negative.png)
 
 首次浏览器上传曾因 Streamlit 使用统计初始化尝试写入受限的用户目录而无法取得上传地址。项目配置关闭可选使用统计后，浏览器上传与新会话验收均成功。
+
+## 大文件验收
+
+浏览器单文件上传上限为 1 GB。登记导出和独立检测均支持从本机完整路径读盘。本机路径及较大上传文件的导出保存在项目的数据导出目录。
+
+使用程序生成的 7 秒、1280 × 720、H.264 无损视频与 AAC 音轨实测。输入为 298,178,425 字节，导出为 298,180,298 字节。FFmpeg 视频流哈希一致。
+
+| 操作 | 实测 |
+|---|---|
+| 本机路径登记、嵌入和导出 | 成功登记 MUSIC732，生成含水印 WAV 与 MP4 |
+| 通过本机路径检测导出的 MP4 | 恢复 MUSIC732 并查库，检测与查询 0.11 秒 |
+| 通过浏览器选择和上传同一导出 MP4 | 界面显示 1 GB 上限，298 MB 导出件上传成功，恢复 MUSIC732 并查库；上传完成后的检测 0.31 秒 |
+
+全量自动化测试 62 项通过。实测覆盖该体积的短视频，长视频的资源开销还会受音轨时长影响。
+
+[大文件实测记录](../results/streamlit/1798612938198/large-video.json)
+
+## 压缩音频直接输入验收
+
+使用测试用例的《01 钢琴与大提琴》MP3（约 88 秒），在 Edge 通过浏览器上传登记 MUSIC761，另经本机路径登记 MUSIC762。前者下载含水印 WAV 和 MP4，后者在本地输出目录保存成品。两份 MP4 和浏览器下载的 WAV 均成功盲提取并查到登记。
+
+从 MUSIC761 的含水印 WAV 编码出 128 kbps MP3、ADTS AAC 和封装为 M4A 的 AAC-LC。下表的检测均直接提交压缩文件，由程序内部解码。原始未加水印 MP3 作为阴性对照，实测未检出。
+
+| 含水印输入 | 浏览器上传 | 本机文件路径 |
+|---|---|---|
+| MP3 | MUSIC761，0.32 秒 | MUSIC761，0.29 秒 |
+| AAC（.aac） | MUSIC761，0.32 秒 | MUSIC761，0.29 秒 |
+| AAC-LC（.m4a） | MUSIC761，0.31 秒 | MUSIC761，0.49 秒 |
+
+耗时为页面显示的检测与查询时间。使用隔离 SQLite 数据库。全量自动化测试 63 项通过。
+
+[实测逐条记录](../results/streamlit/1798614746695/compressed-audio.json) · [M4A 上传结果](../results/streamlit/1798614746695/m4a-upload.png) · [AAC 本机路径结果](../results/streamlit/1798614746695/aac-local.png)
+
+## 五种格式直接导出与回传验收
+
+使用测试用例《01 钢琴与大提琴》的 MP3，在 Edge 上传登记 `MUSIC761`，在「输出格式」中勾选五种格式并从页面下载。再将每份成品逐个上传至「独立检测」。测试使用独立 SQLite 数据库。
+
+| 导出格式 | 回传盲提取编号 | 查询结果 | 检测与查询耗时 |
+|---|---|---|---:|
+| WAV | `MUSIC761` | 已登记 | 0.70 秒 |
+| MP3 | `MUSIC761` | 已登记 | 0.77 秒 |
+| AAC（.aac） | `MUSIC761` | 已登记 | 0.83 秒 |
+| M4A（AAC-LC） | `MUSIC761` | 已登记 | 0.83 秒 |
+| MP4 | `MUSIC761` | 已登记 | 0.79 秒 |
+
+原始 MP3 作为阴性对照，实测未检出水印。同批 MP3、AAC 和 M4A 成品也通过本机路径检测。全量自动化测试 64 项通过。
+
+[逐条记录](../results/streamlit/1798615300767/compressed-audio.json) · [五种格式导出界面](../results/streamlit/1798615300767/all-formats-export.png) · [M4A 回传检测界面](../results/streamlit/1798615300767/m4a-upload.png)

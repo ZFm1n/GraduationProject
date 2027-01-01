@@ -199,8 +199,9 @@ def probe_media(
     media_path: str | os.PathLike[str],
     *,
     timeout: int = DEFAULT_FFPROBE_TIMEOUT_SECONDS,
+    video_frame_sample: bool = False,
 ) -> dict[str, Any]:
-    """用 ffprobe 读取媒体信息，返回解码后的 JSON 字典。"""
+    """读取媒体信息，或采样首段视频帧的附加元数据。"""
 
     path = Path(media_path)
     if not path.is_file():
@@ -213,10 +214,13 @@ def probe_media(
         "error",
         "-print_format",
         "json",
-        "-show_format",
-        "-show_streams",
-        str(path),
     ]
+    if video_frame_sample:
+        command.extend(["-select_streams", "V:0", "-read_intervals", "%+#12",
+                        "-show_frames", "-show_entries", "frame=side_data_list"])
+    else:
+        command.extend(["-show_format", "-show_streams"])
+    command.append(str(path))
     result = _run_process(command, timeout=timeout)
     if result.returncode != 0:
         raise FFmpegCommandError(

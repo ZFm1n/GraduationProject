@@ -1,0 +1,55 @@
+<script>
+(() => {
+  const host = window.parent;
+  const doc = host.document;
+  doc.documentElement.lang = "zh-CN";
+  if (host.watermarkUploaderLocalization) return;
+  const translations = new Map([
+    ["Drag and drop file here", "拖动文件到这里"],
+    ["Drag and drop file", "拖动文件到这里"],
+    ["Drag and drop files here", "拖动文件到这里"],
+    ["Browse files", "选择文件"],
+    ["Remove file", "移除文件"],
+    ["Clear all files", "清除全部文件"],
+    ["Press Enter to apply", "按回车键确认"],
+    ["Press Ctrl+Enter to apply", "按 Ctrl+回车键确认"],
+    ["Press ⌘+Enter to apply", "按 ⌘+回车键确认"]
+  ]);
+  function translate(text) {
+    const trimmed = text.trim();
+    if (translations.has(trimmed)) return text.replace(trimmed, translations.get(trimmed));
+    if (/^Limit [^•]+ per file/.test(trimmed)) {
+      const limit = trimmed.match(/^Limit (.+?) per file/)[1];
+      return "单个文件不超过 " + limit;
+    }
+    if (/^File type/.test(trimmed)) return "文件格式不受支持，请按页面列出的格式重新选择。";
+    if (/^File must be/.test(trimmed)) return "文件超过大小限制，可改用本机文件路径。";
+    if (trimmed === "File size is too small.") return "文件内容为空，请重新选择。";
+    return text;
+  }
+  function localize() {
+    for (const el of doc.querySelectorAll('[data-testid="stFileUploader"], [data-testid="InputInstructions"]')) {
+      const walker = doc.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const text = walker.currentNode;
+        if (text.parentElement.closest("svg")) continue;
+        const dropzone = text.parentElement.closest('[data-testid="stFileUploaderDropzoneInstructions"]');
+        const isFragment = dropzone && /^(here|s|•.*)$/.test(text.nodeValue.trim());
+        const translated = isFragment ? "" : translate(text.nodeValue);
+        if (translated !== text.nodeValue) text.nodeValue = translated;
+      }
+      for (const button of el.querySelectorAll("[aria-label], [title]")) {
+        for (const attr of ["aria-label", "title"]) {
+          const value = button.getAttribute(attr);
+          if (!value) continue;
+          const localized = value.startsWith("Remove ") ? "移除文件" : translate(value);
+          if (localized !== value) button.setAttribute(attr, localized);
+        }
+      }
+    }
+  }
+  host.watermarkUploaderLocalization = new MutationObserver(localize);
+  host.watermarkUploaderLocalization.observe(doc.body, {subtree:true, childList:true, characterData:true});
+  localize();
+})();
+</script>

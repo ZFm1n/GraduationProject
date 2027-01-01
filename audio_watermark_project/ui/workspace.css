@@ -1,0 +1,88 @@
+:root {
+  --canvas: #f8f3ec;
+  --surface: #fffdf8;
+  --ink: #31251e;
+  --muted: #69594d;
+  --line: #e8dbcc;
+  --accent: #97472f;
+  --accent-dark: #783723;
+  --tint: #f3e3d6;
+}
+[data-testid="stAppViewContainer"] {
+  background: radial-gradient(ellipse at top right, #f4e3d0 0, transparent 43%), var(--canvas);
+}
+[data-testid="stHeader"] {display:none}
+[data-testid="stMainBlockContainer"] {
+  max-width: 1090px;
+  padding: 2.5rem 2rem 4rem;
+}
+.workspace-brand {
+  display:flex; align-items:center; gap:.75rem; color:var(--ink);
+  font-size:.95rem; font-weight:650; letter-spacing:.075em;
+}
+.workspace-icon {
+  display:inline-flex; align-items:center; justify-content:center; gap:3px;
+  width:34px; height:34px; border-radius:11px; background:var(--accent);
+}
+.workspace-icon i {width:2px; border-radius:4px; background:#fff0df; height:11px}
+.workspace-icon i:nth-child(2n) {height:19px}
+.workspace-icon i:nth-child(3) {height:24px}
+[data-testid="stHeadingWithActionElements"] h1 {
+  color:var(--ink); font-family:"Songti SC","STSong","SimSun",serif;
+  font-size:clamp(2.45rem,6.1vw,4.2rem); line-height:1.12; letter-spacing:-.045em;
+  padding: .15rem 0 .15rem; font-weight:750;
+}
+.hero-description {color:var(--muted); font-size:1rem; line-height:1.65; margin:0}
+.st-key-workspace_nav [role="radiogroup"] {
+  width:max-content; max-width:100%; gap:4px; background:#f0e6da;
+  border:1px solid var(--line); border-radius:14px; padding:4px; flex-wrap:nowrap;
+}
+.st-key-workspace_nav [role="radiogroup"] label {margin:0; padding:.48rem .92rem; border-radius:10px}
+.st-key-workspace_nav [role="radiogroup"] label:has(input:checked) {
+  background:var(--surface); box-shadow:0 1px 4px #38271919;
+}
+.st-key-workspace_nav [role="radiogroup"] label:has(input:focus-visible) {outline:2px solid var(--accent)}
+.st-key-workspace_nav [role="radiogroup"] label > div:first-child {
+  position:absolute; width:1px; height:1px; clip-path:inset(50%);
+}
+.st-key-workspace_nav [role="radiogroup"] p {color:var(--muted); font-weight:600; white-space:nowrap}
+.st-key-workspace_nav [role="radiogroup"] label:has(input:checked) p {color:var(--accent-dark)}
+.st-key-work_panel, .st-key-context_panel {
+  background:var(--surface); border:1px solid var(--line); border-radius:22px;
+  padding:1.45rem 1.6rem; box-shadow:0 14px 35px #56351e0a;
+}
+.st-key-context_panel {background:#f4e9dc; padding:1.35rem}
+.st-key-work_panel h2 {font-size:1.48rem; letter-spacing:-.03em; padding:0; color:var(--ink)}
+.context-title {font-size:1rem; font-weight:700; margin:0 0 .85rem; color:var(--ink)}
+.context-item {border-bottom:1px solid #e2d1bf; padding:.72rem 0}
+.context-item:last-child {border-bottom:0; padding-bottom:0}
+.context-item b {color:var(--ink); font-size:.88rem; display:block; margin-bottom:.24rem}
+.context-item span {color:var(--muted); font-size:.84rem; line-height:1.65; display:block}
+[data-testid="stCaptionContainer"], [data-testid="stCaptionContainer"] p {
+  color:var(--muted); opacity:1;
+}
+.st-key-work_panel input::placeholder, .st-key-work_panel textarea::placeholder {color:#74665b}
+.st-key-work_panel [data-testid="stExpander"] details {border:1px solid var(--line); border-radius:10px}
+.st-key-work_panel [data-testid="stExpander"] summary {color:var(--muted)}
+[data-testid="stFileUploaderDropzone"] {
+  background:#f9f1e7; border:1px dashed #c9ab94; border-radius:14px;
+  padding:1rem; gap:.65rem; color:var(--accent-dark);
+}
+[data-testid="stFileUploaderDropzone"]:hover {background:#f7ece0; border-color:var(--accent)}
+[data-testid="stFileUploaderDropzone"] small {color:var(--muted)}
+[data-testid="stTextInput"] [data-baseweb="input"],
+[data-testid="stTextArea"] [data-baseweb="textarea"] {
+  border-radius:11px; border:1px solid var(--line); background-color:#fbf7f1;
+}
+[data-testid="stTextInput"] [data-baseweb="input"]:focus-within,
+[data-testid="stTextArea"] [data-baseweb="textarea"]:focus-within {border-color:var(--accent)}
+[data-testid="stButton"] button, [data-testid="stDownloadButton"] button,
+[data-testid="stFileUploaderDropzone"] button {border-radius:10px; font-weight:650}
+button[data-testid="stBaseButton-primary"]:not(:disabled) {background:var(--accent); border-color:var(--accent)}
+button[data-testid="stBaseButton-primary"]:not(:disabled):hover {background:var(--accent-dark); border-color:var(--accent-dark)}
+.st-key-work_panel [data-testid="stText"] {white-space:pre-wrap; overflow-wrap:anywhere}
+@media(max-width:720px) {
+  [data-testid="stMainBlockContainer"] {padding:1.3rem 1rem 2rem}
+  .st-key-work_panel, .st-key-context_panel {padding:1.05rem}
+  [data-testid="stFileUploaderDropzone"] {flex-wrap:wrap}
+}

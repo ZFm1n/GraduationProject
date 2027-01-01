@@ -1,0 +1,6 @@
+numpy==2.2.6
+scipy==1.17.1
+soundfile==0.13.1
+sounddevice==0.5.2
+streamlit==1.45.1
+pytest==8.4.1

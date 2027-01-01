@@ -62,7 +62,7 @@ class Detection:
     method: str = "fixed"
 
 
-def _fixed_detection(samples) -> Detection:
+def _fixed_detection(samples, trace=None) -> Detection:
     if len(samples) < FRAME * PACKET:
         return Detection(None, 0)
     # Sliding projections cover every sample phase, including cuts inside a frame.
@@ -77,6 +77,8 @@ def _fixed_detection(samples) -> Detection:
         sync_error += (values - sign * STRENGTH) ** 2
     # Use sync amplitude agreement as well as polarity to reject host-only frames.
     candidates = np.flatnonzero(sync_error < len(SYNC) * (0.25 * STRENGTH) ** 2)
+    if trace is not None:
+        trace.fixed_sync += len(candidates)
     votes = {}
     last_start = -FRAME
     for start in candidates:
@@ -85,10 +87,14 @@ def _fixed_detection(samples) -> Detection:
         payload = scores[start + len(SYNC) * FRAME:start + PACKET * FRAME:FRAME]
         if np.any(np.abs(payload) < 0.25 * STRENGTH):
             continue
+        if trace is not None:
+            trace.fixed_symbols += 1
         bits = (payload > 0).astype(np.uint8)
         check = int.from_bytes(np.packbits(bits[16:]).tobytes(), "big")
         if _checksum(bits[:16]) != check:
             continue
+        if trace is not None:
+            trace.fixed_crc += 1
         try:
             identifier = decode_copyright_id(bits[:16])
         except ValueError:

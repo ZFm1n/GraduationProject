@@ -1,2 +1,15 @@
+[server]
+headless = true
+address = "127.0.0.1"
+maxUploadSize = 1024
+
 [browser]
 gatherUsageStats = false
+
+[theme]
+base = "light"
+primaryColor = "#97472f"
+backgroundColor = "#f8f3ec"
+secondaryBackgroundColor = "#f4e9dc"
+textColor = "#31251e"
+font = "sans serif"

@@ -1,6 +1,28 @@
 # 面向短视频平台的跨帧音频数字水印原型
 
-在项目目录执行 `.\.venv\Scripts\python.exe -m streamlit run app.py`，可使用“登记与导出”和“独立检测”。[查看中文界面及新会话验收结果](docs/streamlit_report.md)。
+在项目目录执行 `.\.venv\Scripts\python.exe -m streamlit run app.py --server.headless true --server.address 127.0.0.1`，浏览器访问 http://127.0.0.1:8501，可使用“登记与导出”和“独立检测”。[查看中文界面及新会话验收结果](docs/streamlit_report.md)。
+
+## V0.5 答辩运行
+
+默认界面提供「登记与导出」和「独立检测」两个入口，水印写入音轨。WAV 可用于直接检测，带音轨的 MP4 可用于演示视频抽轨、盲提取和查库。新环境使用 Python 3.11，安装 `requirements-app.txt` 后运行 `scripts/install_ffmpeg.ps1`。答辩主线无需 WavMark 模型或登录账号。详见 [V0.5 答辩运行说明](docs/v05_defense.md)。
+
+## 视频画面水印实验
+
+以下为开发实验功能。在 PowerShell 设置 `$env:WATERMARK_ENABLE_PICTURE = "1"` 后重启应用，即可显示画面水印入口。用 `Remove-Item Env:WATERMARK_ENABLE_PICTURE` 清除开关并重启，即可回到 V0.5 默认界面。
+
+在“登记与导出”选择“视频画面”，可给有声或无声的 MP4、MOV 和 WebM 嵌入版权编号及自定义短文本，成品导出为 MP4。检测时在“独立检测”同样选择“视频画面”，即使视频没有音轨也能读取编号和文本。[去音轨验收及画面保真结果](docs/picture_watermark_report.md)
+
+HDR 画面支持带 BT.2020 标记的 10 位 4:2:0 HDR10（PQ）和 HLG，导出为 HEVC Main 10 MP4，保留原亮度曲线、色域、色彩范围及已有 HDR10 静态元数据。HDR10+ 和杜比视界动态元数据暂不支持。播放 HDR 成品需要支持 HEVC 和相应 HDR 格式的播放器与显示设备。
+
+## 支持的音频输入
+
+在“音频音轨”模式下，浏览器上传和本机路径都支持 WAV、MP3、AAC（.aac）、M4A、Opus（.opus）、Ogg（.ogg、.oga），以及带音轨的 MP4、MOV 和 WebM。FFmpeg 会在程序内部解码和统一采样率，源文件可直接使用。“输出格式”可同时选择 WAV、MP3、AAC、M4A 或 MP4，默认选择 WAV 和 MP4。AAC 输出为 .aac，M4A 输出为封装了 AAC-LC 的 .m4a。[压缩音频实测](docs/streamlit_report.md#压缩音频直接输入验收)
+
+## 大文件处理
+
+“登记与导出”和“独立检测”都可以选择“浏览器上传”或“本机文件路径”。浏览器单文件上传上限为 **1 GB**。文件更大时，请切换到本机路径并粘贴受支持文件的完整路径，支持资源管理器复制的带引号路径。路径指运行 Streamlit 的电脑上的文件。
+
+本机路径导出的成品，以及输入超过 200 MB 时的浏览器上传导出，均保存到项目的 `data/exports/`。结果区显示 WAV 和 MP4 的完整路径，可复制到文件资源管理器打开。路径模式不受浏览器上传上限限制，仍需要足够的本机磁盘空间和内存。
 
 本项目是本科毕业设计前置综合实训原型。阶段 3 已实现自主跨帧嵌入、盲提取与裁剪实验，见 [阶段 3 实测表与复现方法](docs/cross_frame_report.md)。变速适配与同文件复测见[新版解码器实验报告](docs/adaptive_clock_report.md)。以下为阶段 1–2 的历史记录：
 
@@ -46,8 +68,8 @@ Python、FFmpeg、模型权重等大型文件不纳入 Git。FFmpeg 没有修改
 # 全部自动化测试（阶段 1 + 阶段 2，共 51 项；其中阶段 2 会真实加载官方模型）
 .\.venv\Scripts\python.exe -m pytest -v
 
-# 阶段 1 最小验证页面（只读诊断和 WAV 试听，尚未接入 WavMark 操作）
-.\.venv\Scripts\python.exe -m streamlit run .\app.py
+# 启动登记与导出、独立检测界面
+.\.venv\Scripts\python.exe -m streamlit run .\app.py --server.headless true --server.address 127.0.0.1
 ```
 
 WavMark 实验的输入、水印输出、攻击音频、每次提取 JSON、嵌入 JSON、汇总 CSV/JSON 与日志保存在 `results/stage2_wavmark/MUSIC001/`，被 `.gitignore` 排除，不随 Git 上传。当前实测结果摘要：
